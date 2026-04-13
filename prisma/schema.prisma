@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Customer {
+  id           Int      @id @default(autoincrement())
+  name         String
+  phone        String   @unique
+  email        String?
+  address      String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  appointments Appointment[]
+  tickets      RepairTicket[]
+}
+
+model Technician {
+  id           Int      @id @default(autoincrement())
+  workerId     Int?     @unique
+  name         String
+  phone        String?
+  email        String?
+  specialty    String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  worker       Worker?  @relation(fields: [workerId], references: [id])
+  appointments Appointment[]
+  tickets      RepairTicket[]
+}
+
+model Appointment {
+  id           Int      @id @default(autoincrement())
+  customerId   Int
+  technicianId Int?
+  deviceBrand  String
+  deviceModel  String
+  issue        String
+  scheduledAt  DateTime
+  duration     Int      @default(60)
+  status       String   @default("SCHEDULED")
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  customer     Customer    @relation(fields: [customerId], references: [id])
+  technician   Technician? @relation(fields: [technicianId], references: [id])
+  ticket       RepairTicket?
+}
+
+model RepairTicket {
+  id               Int       @id @default(autoincrement())
+  ticketNumber     String    @unique
+  customerId       Int
+  technicianId     Int?
+  appointmentId    Int?      @unique
+  deviceBrand      String
+  deviceModel      String
+  deviceColor      String?
+  serialNumber     String?
+  issueDescription String
+  diagnosticNotes  String?
+  status           String    @default("RECEIVED")
+  priority         String    @default("NORMAL")
+  estimatedCost    Float?
+  actualCost       Float?
+  depositPaid      Float?
+  receivedAt       DateTime  @default(now())
+  estimatedReady   DateTime?
+  completedAt      DateTime?
+  deliveredAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  technician  Technician?  @relation(fields: [technicianId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  parts       TicketPart[]
+}
+
+model Part {
+  id            Int      @id @default(autoincrement())
+  name          String
+  sku           String   @unique
+  category      String
+  compatible    String?
+  quantity      Int      @default(0)
+  minQuantity   Int      @default(5)
+  costPrice     Float
+  sellPrice     Float
+  supplier      String?
+  location      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  usedInTickets TicketPart[]
+}
+
+model TicketPart {
+  id        Int   @id @default(autoincrement())
+  ticketId  Int
+  partId    Int
+  quantity  Int   @default(1)
+  priceEach Float
+
+  ticket    RepairTicket @relation(fields: [ticketId], references: [id])
+  part      Part         @relation(fields: [partId], references: [id])
+
+  @@unique([ticketId, partId])
+}
+
+model Worker {
+  id                   Int      @id @default(autoincrement())
+  name                 String
+  username             String   @unique
+  password             String
+  phone                String?
+  role                 String   @default("TECHNICIAN")
+  active               Boolean  @default(true)
+  notificationsEnabled Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  technician           Technician?
+}
